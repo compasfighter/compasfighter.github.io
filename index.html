@@ -83,11 +83,11 @@ body.bgfull #bgc{height:100%!important}
 #hs{list-style:none;margin:0;padding:0;display:grid;gap:6px}#hs li{display:flex;justify-content:space-between;gap:12px}#hsc button{justify-self:start!important}
 #hub .main button small{display:block;font:20px/1.1 PXS,monospace;margin-top:7px}#hub .main{width:min(380px,100%)}
 @media(orientation:portrait){body.enhub #bgc{height:62vh}#hub{background:linear-gradient(rgba(14,8,28,.55),rgba(14,8,28,0) 24%,rgba(14,8,28,0) 50%,#0e081c 62%)}}
-@media(max-height:560px) and (orientation:landscape){#hub .main{grid-template-columns:1fr;width:min(360px,60%)}}
+@media(max-height:560px) and (orientation:landscape){#hub .main{grid-template-columns:1fr 1fr;width:min(560px,68%)}#hub .main button{font-size:13px;padding:8px 12px}#hub .main button small{font-size:17px}}
 </style></head><body class="enhub live">
 <canvas id="bgc" width="640" height="360" aria-hidden="true"></canvas>
 <section class="s" id="hub"><h1><span>Compas</span> <span>Games</span></h1>
-<div class="main end"><button id="hf">Compas Fighter<small>Peleas de uno contra uno</small></button><button id="hc">Compa Control<small>Descubre a las copias. De 1 a 7</small></button><button id="hi">El Impostor<small>Uno no sabe la palabra. De 3 a 10</small></button></div></section>
+<div class="main end"><button id="hf">Compas Fighter<small>Peleas de uno contra uno</small></button><button id="hc">Compa Control<small>Descubre a las copias. De 1 a 7</small></button><button id="hi">El Impostor<small>Uno no sabe la palabra. De 3 a 10</small></button><button id="hv">¡A Volar, Compas!<small>Sácalos de la pantalla. De 1 a 4</small></button></div></section>
 <section class="s" id="title" hidden><h1><span>Compas</span> <span>Fighter</span></h1>
 <div class="main"><button id="mh">Historia</button><button id="m0">Pelear</button><button id="m3">Online</button><button id="mp">Práctica</button></div>
 <div class="row end"><button class="b" id="hw">Cómo jugar</button><button class="b" id="op">Opciones</button><button class="b" id="hb">Juegos</button></div></section>
@@ -1426,7 +1426,7 @@ function stoDraw(dt){const c=ST?.sc,x=bgx,por=opts.por,t=tk*.06;NOWT=opts.calm?0
 $('mh').onclick=()=>{mode=1;train=false;TW=null;ST={};sfx('ui');show('pick');pickTurn(0)};$('sd').onclick=e=>{if(e.target!==$('sk'))talk()};$('sk').onclick=()=>{const c=ST?.sc;if(c){ST.sc=null;c.then()}};
 $('sg').onclick=()=>{sfx('special');start()};$('se').onclick=()=>{cfg.nv=(cfg.nv+1)%5;save();apply();sfx('ui');$('se').textContent='Nivel: '+LVN[cfg.nv]};$('sv').onclick=()=>{ST={};botOff();show('pick');pickTurn(0)};$('sr').onclick=()=>{if($('sr').sure){const s=ST.s;SAV[ST.id]=stoNew(s.end,s.best);stoSave();$('sr').sure=0;$('sr').textContent='Empezar de nuevo';stoOpen(ST.id)}else{$('sr').sure=1;$('sr').textContent='¿Seguro? Se borra';setTimeout(()=>{$('sr').sure=0;$('sr').textContent='Empezar de nuevo'},3500)}};
 // ---- buttons ----
-$('hf').onclick=()=>{sfx('ui');show('title')};$('hc').onclick=()=>location.href='compa-control.html#cf';$('hi').onclick=()=>location.href='impostor.html#cf';$('hb').onclick=()=>show('hub');$('hb').hidden=inClaude();if(inClaude())show('title');$('m0').onclick=()=>{sfx('ui');show('play')};$('pk').onclick=()=>show('title');$('m1').onclick=()=>goPlay(1);$('m2').onclick=()=>goPlay(2);$('mp').onclick=()=>goPlay(1,1);$('tw').onclick=()=>goPlay(1,0,1);
+$('hf').onclick=()=>{sfx('ui');show('title')};$('hc').onclick=()=>location.href='compa-control.html#cf';$('hi').onclick=()=>location.href='impostor.html#cf';$('hv').onclick=()=>location.href='a-volar.html#cf';$('hb').onclick=()=>show('hub');$('hb').hidden=inClaude();if(inClaude())show('title');$('m0').onclick=()=>{sfx('ui');show('play')};$('pk').onclick=()=>show('title');$('m1').onclick=()=>goPlay(1);$('m2').onclick=()=>goPlay(2);$('mp').onclick=()=>goPlay(1,1);$('tw').onclick=()=>goPlay(1,0,1);
 $('tg').onclick=()=>{sel=[TW.me,ladder(TW.me)[TW.i]];sfx('special');start()};$('tb').onclick=()=>{TW=null;show('play')};$('fb').onclick=()=>show('title');
 for(const[g,k]of[['lv','nv'],['sz','size'],['ps','pos']])[...$(g).children].forEach((b,i)=>b.onclick=()=>{cfg[k]=i;save();apply();sfx('ui')});
 for(const k of['calm','cmp','rpl','emo'])$(k).onclick=()=>{const c=k==='cmp'?'compas':k;cfg[c]=!cfg[c];save();apply();sfx('ui')};
