@@ -4362,28 +4362,21 @@ function retrato(ren,s,w,h,modo,fondo='#6f7f95'){const e=new T3.Scene();e.backgr
  const k=new T3.PerspectiveCamera(20,w/h,.1,20),y=modo==='busto'?c.alto-.17:1.0,z=modo==='busto'?2.05:6.3;k.position.set(0,y,z);k.lookAt(0,y,0);const a=ren.getSize(new T3.Vector2()),p=ren.getPixelRatio();ren.setPixelRatio(1);ren.setSize(w,h,false);ren.render(e,k);const u=ren.domElement.toDataURL('image/png');ren.setPixelRatio(p);ren.setSize(a.x,a.y,false);c.fuera();return u}
 return{D,cargar,compa3d,retrato,lienzo,tex,mat,anillos,palo,caja}})();
 
-// Voces de 8 bits para cualquier party game: V8.di(texto,{id:'leo'}) lo dice con la voz de Leo. No usa grabaciones: cada letra mueve un oscilador y dos filtros.
-// hz es el tono, on la onda, t el largo de la garganta (timbre), r qué tan lento habla, c cuánto sube y baja. {id,m} cambia el tono, {robot:1} lo deja plano.
+// Voces de 8 bits para cualquier party game: V8.di(texto,{id:'leo'}) suena a que Leo habla, sin decir las palabras: son bips cortos, como en los diálogos de los juegos viejos.
+// hz es el tono, on el ancho del pulso (timbre), r qué tan lento habla, c cuántos semitonos sube y baja. {id,m} cambia el tono, {robot:1} lo deja plano.
 const V8=(()=>{
-const VOZ={agustin:{hz:80,on:'sawtooth',t:.84,r:1.2,c:.1},imanol:{hz:100,on:'square',t:.9,r:1.12,c:.14},leo:{hz:122,on:'sawtooth',t:.96,r:1.05,c:.2},juan:{hz:146,on:'square',t:1,r:.9,c:.26},andrew:{hz:172,on:'sawtooth',t:1.08,r:1.15,c:.08},diego:{hz:200,on:'square',t:1.15,r:.84,c:.18},martin:{hz:232,on:'sawtooth',t:1.22,r:.95,c:.32}};
-const VO={a:[780,1250],e:[460,1950],i:[300,2350],o:[480,880],u:[330,720]},hz=v=>v.robot?320:Math.round(VOZ[v.id].hz*(v.m||1));
-// texto a sonidos: [tipo, segundos, vocal]
-const partes=s=>{const L=[];for(const c of s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')){if(VO[c])L.push(['v',.085,c]);else if(/\d/.test(c))L.push(['v',.09,'o'],['v',.07,'e']);else if('sfjzcxh'.includes(c))L.push(['s',.045]);else if('mnlrwyv'.includes(c))L.push(['m',.04]);else if(/[a-z]/.test(c))L.push(['p',.035]);else if(c===' ')L.push(['_',.045]);else if('.,?!'.includes(c))L.push(['_',.11])}return L};
-let bus=null;const curva=(()=>{const n=1024,q=new Float32Array(n);for(let i=0;i<n;i++)q[i]=Math.round((i/(n-1)*2-1)*7)/7;return q})();
+const VOZ={agustin:{hz:160,on:.5,r:1.2,c:2},imanol:{hz:200,on:.25,r:1.12,c:3},leo:{hz:240,on:.5,r:1.05,c:4},juan:{hz:290,on:.25,r:.9,c:5},andrew:{hz:340,on:.5,r:1.15,c:2},diego:{hz:400,on:.25,r:.84,c:4},martin:{hz:460,on:.125,r:.95,c:6}};
+const ROB={hz:110,on:.5,r:1,c:0},hz=v=>v.robot?ROB.hz:Math.round(VOZ[v.id].hz*(v.m||1));
+let bus=null;const ondas=new WeakMap(),pulso=(x,a)=>{let m=ondas.get(x);if(!m)ondas.set(x,m={});if(!m[a]){const n=14,r=new Float32Array(n),i=new Float32Array(n);for(let k=1;k<n;k++)r[k]=2/(k*Math.PI)*Math.sin(k*Math.PI*a);m[a]=x.createPeriodicWave(r,i,{disableNormalization:true})}return m[a]};
 function calla(x){if(bus&&bus.context===x){const b=bus;b.gain.cancelScheduledValues(x.currentTime);b.gain.setTargetAtTime(0,x.currentTime,.012);setTimeout(()=>b.disconnect(),200)}bus=null}
 // x y sal permiten dibujarlo en otro contexto (pruebas). Devuelve cuánto dura
-function di(s,v,o={}){const x=o.x||AC,L=partes(s),V=v.robot?{hz:320,on:'square',t:1,r:1,c:0}:VOZ[v.id];let tot=L.reduce((a,q)=>a+q[1],0)*V.r;const k=V.r*Math.min(1,(o.max||2.6)/Math.max(.01,tot));tot=Math.min(tot,o.max||2.6);if(!L.length||!x||!o.x&&!opts.sound)return tot;
- calla(x);const t0=x.currentTime+.02+(o.w||0),b=bus=x.createGain();b.gain.value=(o.v||.3);b.connect(o.sal||SG||x.destination);const cr=x.createWaveShaper();cr.curve=curva;cr.connect(b);
- const os=x.createOscillator(),g=x.createGain(),f1=x.createBiquadFilter(),f2=x.createBiquadFilter(),g1=x.createGain(),g2=x.createGain();os.type=V.on;f1.type=f2.type='bandpass';f1.Q.value=3.5;f2.Q.value=5;g1.gain.value=1.5;g2.gain.value=1.1;g.gain.value=0;os.connect(g);g.connect(f1).connect(g1).connect(cr);g.connect(f2).connect(g2).connect(cr);
- const n=x.createBufferSource(),nb=x.createBuffer(1,x.sampleRate*.5|0,x.sampleRate),q=nb.getChannelData(0),ng=x.createGain();let h=0;for(let i=0;i<q.length;i++){if(i%5===0)h=Math.random()*2-1;q[i]=h}n.buffer=nb;n.loop=true;ng.gain.value=0;n.connect(ng).connect(cr);
- const base=hz(v),pre=/\?/.test(s);let t=t0,i=0,vo='a';for(const[c,d0,l]of L){const d=d0*k,u=i/L.length,mel=v.robot?1:1+V.c*(Math.sin(i*1.9+V.hz)*.5+(pre?u*1.2-.3:.25-u*.5));
-  if(c==='v'){vo=l;os.frequency.setValueAtTime(base*mel,t);f1.frequency.setValueAtTime(VO[l][0]*V.t,t);f2.frequency.setValueAtTime(VO[l][1]*V.t,t);g.gain.setValueAtTime(.9,t);g.gain.setValueAtTime(.7,t+d*.6)}
-  else if(c==='m'){f1.frequency.setValueAtTime(280*V.t,t);g.gain.setValueAtTime(.45,t)}else g.gain.setValueAtTime(0,t);
-  if(c==='s'){ng.gain.setValueAtTime(.3,t);ng.gain.setValueAtTime(0,t+d*.9)}if(c==='p'){ng.gain.setValueAtTime(.45,t+d*.6);ng.gain.setValueAtTime(0,t+d)}t+=d;i++}
- g.gain.setValueAtTime(0,t);os.start(t0);n.start(t0);os.stop(t+.03);n.stop(t+.03);os.onended=()=>{b.disconnect()};return tot}
-// huella: 44 alturas de 0 a 1, siempre las mismas para cada voz. ruido la hace variar un poco, como en una muestra real
+function di(s,v,o={}){const x=o.x||AC,V=v.robot?ROB:VOZ[v.id],paso=.082*V.r,N=Math.max(3,Math.min(Math.round(s.length/2.6),Math.floor((o.max||1.7)/paso))),tot=N*paso;if(!x||!o.x&&!opts.sound)return tot;
+ calla(x);const t0=x.currentTime+.02+(o.w||0),b=bus=x.createGain(),lp=x.createBiquadFilter(),g=x.createGain(),os=x.createOscillator();b.gain.value=o.v||.035;lp.type='lowpass';lp.frequency.value=2600;os.setPeriodicWave(pulso(x,V.on));g.gain.value=0;os.connect(g).connect(lp).connect(b).connect(o.sal||SG||x.destination);
+ let h=s.length*7+V.hz,corte=3+h%3;const base=hz(v);for(let i=0;i<N;i++){h=(h*16807+11)%2147483647;const t=t0+i*paso;if(i===corte&&i<N-1){corte+=3+h%4;continue} // pausa entre "palabras"
+  const fin=i===N-1?(/\?/.test(s)?3:-2):0,st=v.robot?0:Math.round(((h>>4)%101/100-.5)*V.c)+fin,d=paso*.68;os.frequency.setValueAtTime(base*2**(st/12),t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.005);g.gain.setValueAtTime(1,t+d*.45);g.gain.linearRampToValueAtTime(0,t+d)}
+ os.start(t0);os.stop(t0+tot+.02);os.onended=()=>b.disconnect();return tot}
 function huella(v,ruido=0){const L=[],s=v.robot?0:Object.keys(VOZ).indexOf(v.id)*2.7+1.3;for(let i=0;i<44;i++){const e=Math.sin(Math.PI*(i+.5)/44)**.4,a=v.robot?.55:.12+.88*Math.abs(Math.sin(i*(.17+s*.021)+s)*Math.cos(i*(.41-s*.013)+s*1.7));L.push(Math.max(.06,Math.min(1,a*e+(Math.random()-.5)*ruido)))}return L}
-return{VOZ,di,hz,huella,calla,partes}})();
+return{VOZ,di,hz,huella,calla}})();
 </script>
 <script>// Compa Control: estás en la caseta del edificio y decides quién entra. COMPA-BOT mandó copias de los siete.
 const CC=(()=>{
@@ -4411,7 +4404,7 @@ const AN={
  cuernos:()=>({s:{cuernos:1},m:'tenía cuernos'}),orejas:()=>({s:{orejas:1},m:'tenía orejas de duende'}),nariz:()=>({s:{nariz:1},m:'traía nariz de payaso'}),ciclope:()=>({s:{cara:'ciclope'},m:'tenía un solo ojo'}),sinbrazos:()=>({s:{sinbrazos:1},m:'no tenía brazos'}),girada:()=>({s:{girada:1},m:'tenía la cabeza al revés'}),fantasma:()=>({s:{fantasma:1},m:'era transparente'}),gris:()=>({s:{gris:1},m:'estaba en blanco y negro'}),flaco:()=>({s:{ancho:.55},m:'estaba flaco como un palo'}),ancho:()=>({s:{ancho:1.5},m:'estaba el doble de ancho'}),
  alias:id=>{const o=otro(id);return{d:{al:F[o].t},m:'el alias de la credencial era el de '+F[o].n}},mes13:()=>({d:{v:'13/'+(HOY.getFullYear()+1+(al()*3|0))},m:'su credencial vencía en el mes 13'}),edificio:()=>({d:{ed:de(['Los Conpas','Los Kompas','Los Copias'])},m:'el nombre del edificio estaba mal en la credencial'}),ojosneg:()=>({s:{cara:'ojosneg'},m:'tenía los ojos completamente negros'}),sinboca:()=>({s:{cara:'sinboca'},m:'no tenía boca'}),lengua:()=>({s:{cara:'lengua'},m:'tenía lengua de víbora'}),
  aleta:()=>({s:{espalda:'aleta'},m:'tenía una aleta de tiburón en la espalda'}),pila:()=>({s:{espalda:'pila'},m:'traía pilas en la espalda'}),etiqueta:()=>({s:{espalda:'etiqueta'},m:'su etiqueta decía "Hecho por COMPA-BOT"'}),reves:id=>({v:dice(id).map(s=>[...s].reverse().join('')),m:'hablaba al revés'}),glitch:()=>({s:{glitch:1},m:'se trababa como video con mala señal'}),
- voz:id=>{const o=otro(id);return{vz:{id:o},m:'tenía la voz de '+F[o].n}},tono:id=>{const m=V8.VOZ[id].hz>140?.62:1.55;return{vz:{id,m},m:'su voz era mucho más '+(m<1?'grave':'aguda')+' que la registrada'}},
+ voz:id=>{const o=otro(id);return{vz:{id:o},m:'tenía la voz de '+F[o].n}},tono:id=>{const m=V8.VOZ[id].hz>270?.62:1.55;return{vz:{id,m},m:'su voz era mucho más '+(m<1?'grave':'aguda')+' que la registrada'}},
  ruedas:()=>({s:{pies:'ruedas'},m:'tenía ruedas en vez de pies'}),aletas:()=>({s:{pies:'aletas'},m:'traía aletas de buzo'}),sombra:()=>({s:{sinsombra:1},m:'no tenía sombra'}),
  lista:()=>({m:'no estaba en la lista de hoy'}),doble:()=>({m:'ya había uno igual adentro'})};
 const K1=['sin','dientes','ojo3','volteada','tinte','cabezon','cabecita','brazos4','antenas','gigante','enano','cuernos','orejas','nariz','ciclope','sinbrazos','girada','fantasma','gris','flaco','ancho'],K2=['nombre','foto','estatura','vencida','ojosluz','boca2','alias','mes13','edificio','ojosneg','sinboca','lengua'],K3=['llave','cola','cierre','cara2','detalle','ropa','frase','robot','cuello','brazosL','aleta','pila','etiqueta','reves','glitch','voz','tono'],K4=['flota','plano','lista','doble','ruedas','aletas','sombra'],K5=['altura','detalle','nombre','estatura','vencida','cierre','cara2','frase','flota','plano','lista','doble','alias','mes13','edificio','etiqueta','ruedas','sombra','glitch','voz','tono'];
@@ -4512,7 +4505,7 @@ function nueva(){if(!G_||G_.fin)return;const g=G_;let pool,nu;
  const c=C3.compa3d({id,...a.s});esc.add(c.g);vis={id,mala,k,a,vz:a.vz||{id},c,st:'llega',t:0,ini:0,giro:0,G:0,med:0,frases:a.v||dice(id),fi:0,cre:{n:F[id].n,al:F[id].t,cm:C3.D[id].cm,foto:id,v:fecha(HOY.getFullYear()+1+(al()*4|0),al()*12|0),no:String(1000+(al()*8999|0)),...a.d}};
  c.g.position.set(-2.6,0,-.35);credencial();lista();if(g.modo==='crono'&&g.i>1&&CRO.des.includes(g.i)){const n=nivC(g.i);vis.lento=1;if(n===4)g.tel=2;aviso(CRO.ti[n],3);sfx('round');if(!por()&&n===2)panIzq='cre';paneles()}$('p-cre').hidden=!(panIzq==='cre');panVoz();estado()}
 const cerca=()=>vis&&vis.st==='frente';
-function hablar(s){const v=vis;if(avT){avT=0;$('avi').hidden=true}if(cam)return;$('voz').hidden=false;$('voz').innerHTML='';const b=document.createElement('b');b.textContent=F[v.id].n;$('voz').append(b,s);v.hv=T+3.6;crack(.04,900,.12);V8.di(s,v.vz)}
+function hablar(s){const v=vis;if(avT){avT=0;$('avi').hidden=true}if(cam)return;$('voz').hidden=false;$('voz').innerHTML='';const b=document.createElement('b');b.textContent=F[v.id].n;$('voz').append(b,s);v.hv=T+3.6;V8.di(s,v.vz)}
 // verificador: dice su nombre, se dibuja su voz y se compara con la registrada
 const clave=(id,k)=>{const s='Soy '+F[id].n+', ábreme.';return k==='reves'?[...s].reverse().join(''):k==='robot'?s.toUpperCase():s};
 function onda(c,L,n,col){const x=c.getContext('2d'),W=c.width,H=c.height;x.fillStyle='#0c1a14';x.fillRect(0,0,W,H);x.fillStyle='#1d3a2c';for(let i=1;i<4;i++)x.fillRect(0,H*i/4|0,W,1);x.fillStyle=col;for(let i=0;i<n;i++){const h=Math.max(2,Math.round(L[i]*(H-8)/2)*2);x.fillRect(6+i*6,(H-h)/2,4,h)}}
@@ -4521,7 +4514,7 @@ function muestra(){const v=vis;if(!cerca())return;const s=clave(v.id,v.k);if(!v.
 function decidir(si){if(!cerca()||G_.fin)return;if(AC)V8.calla(AC);const v=vis,g=G_,bien=si!==v.mala;v.st=si?'entra':'cae';v.t=0;cam=0;$('cam').hidden=true;$('voz').hidden=true;avT=0;v.G=0;mun.bot[si?'si':'no'].position.y=.066;
  const seg=T-v.ini,n=F[v.id].n;let p=0;if(bien){g.bien++;g.comb++;p=100+Math.max(0,Math.round(50-seg*2))+Math.min(5,g.comb-1)*10}else{g.comb=0;g.mal++;p=g.modo==='fiesta'?-80:0}const cr=g.modo==='crono',ds=cr?bien?gana(g.i):-CRO.mal:0;if(cr){g.seg=Math.max(0,g.seg+ds);reloj()}g.pts=Math.max(0,g.pts+p);if(si&&!v.mala)g.dentro.push(v.id);
  const A=$('avi');A.className=bien?'':'mal';A.innerHTML='';const b=document.createElement('b');b.textContent=bien?(v.mala?'¡Era una copia!':'¡Pásele, '+n+'!'):v.mala?'Se te coló una copia':'Era '+n+' de verdad';if(cr)b.textContent+=' '+(ds>0?'+':'−')+Math.abs(ds)+' s';A.append(b,v.mala?'La falla: '+v.a.m+'.':bien?F[v.id].win:'"'+F[v.id].lose+'"');A.hidden=false;
- if(si){tone(1200,1200,.5,'square',.03);sfx('step')}else sfx('swing');if(!v.mala)V8.di(bien?F[v.id].win:F[v.id].lose,v.vz,{w:.35,max:g.modo==='crono'?1:1.7});if(bien)luego(.25,()=>sfx(v.mala?'perfect':'win'));else{luego(.2,()=>sfx(v.mala?'fatal':'sad'));if(v.mala)luz.r=1}
+ if(si){tone(1200,1200,.5,'square',.03);sfx('step')}else sfx('swing');if(!v.mala)V8.di(bien?F[v.id].win:F[v.id].lose,v.vz,{w:.35,max:.9});if(bien)luego(.25,()=>sfx(v.mala?'perfect':'win'));else{luego(.2,()=>sfx(v.mala?'fatal':'sad'));if(v.mala)luz.r=1}
  hud();lista();estado();luego(cr?bien?1.2:2.6:bien?2:3.1,()=>{A.hidden=true;v.c.fuera();vis=null;const N=g.modo==='noche'?NOCHES[g.noche].n:1e9;if(cr&&g.seg<=0)return cerrar(true);if(g.modo!=='fiesta'&&!cr&&g.mal>=3)return cerrar(false);if(g.i>=N)return cerrar(true);if(!g.fin)nueva()})}
 function usar(k){if(!corre||!G_||$('t-'+k).hidden||$('t-'+k).disabled)return;const v=vis;
  if(k==='si'||k==='no')return decidir(k==='si');
@@ -4534,7 +4527,7 @@ function usar(k){if(!corre||!G_||$('t-'+k).hidden||$('t-'+k).disabled)return;con
  if(k==='pre'){const s=v.frases[v.fi++%v.frases.length];return hablar(s)}
  if(k==='voz'){if(panIzq==='voz'&&v.vh){panIzq=null;return paneles()}panIzq='voz';if(por())panDer=null;sfx('ui');paneles();return v.vh?0:muestra()}
  if(k==='tel'){if(G_.tel<=0||v.tel)return;v.tel=1;G_.tel--;estado();const n=F[v.id].n;aviso('Llamando a casa de '+n+'...',9);for(let i=0;i<2;i++)for(let j=0;j<8;j++)tone(j%2?520:440,j%2?520:440,.06,'square',.03,i*1.1+j*.07);
-  luego(2.3,()=>{if(vis!==v||v.st!=='frente')return;crack(.05,2000,.2);if(v.mala)V8.di('¿Bueno? Habla '+n+'. Yo estoy en mi casa.',{id:v.id},{v:.2});aviso(v.mala?'"¿Bueno? Habla '+n+'. Yo estoy en mi casa."':'Nadie contesta. '+n+' no está en su casa.',4)})}}
+  luego(2.3,()=>{if(vis!==v||v.st!=='frente')return;crack(.05,2000,.2);if(v.mala)V8.di('¿Bueno? Habla '+n+'. Yo estoy en mi casa.',{id:v.id},{v:.022});aviso(v.mala?'"¿Bueno? Habla '+n+'. Yo estoy en mi casa."':'Nadie contesta. '+n+' no está en su casa.',4)})}}
 let avT=0;const aviso=(s,d)=>{const A=$('avi');A.className='neu';A.textContent=s;A.hidden=false;$('voz').hidden=true;avT=T+d};
 function paneles(){$('p-fic').hidden=panDer!=='fic';$('p-cre').hidden=panIzq!=='cre';$('p-lis').hidden=panIzq!=='lis';panVoz();for(const k of['fic','cre','lis','voz'])$('t-'+k).classList.toggle('on',panDer===k||panIzq===k)}
 document.querySelectorAll('.pan .x').forEach(b=>b.onclick=()=>{b.parentNode.id==='p-fic'?panDer=null:panIzq=null;paneles()});
