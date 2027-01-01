@@ -64,6 +64,7 @@ body.touch #amb{right:50%;transform:translateX(50%)}body.touch #amb .n{font-size
 body.touch #feed div:nth-last-child(n+4){display:none}body.touch #dead{bottom:auto;top:26%}
 body.fin :is(#hud,#pad,#pb){display:none!important}
 #rl{display:grid;gap:18px;width:min(980px,100%)}#rl h3{margin-bottom:10px}.rg2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.rg2>div{background:var(--p);padding:10px;display:grid;gap:8px;align-content:space-between;box-shadow:0 0 0 3px var(--n);font-size:20px;line-height:1.1}.rg2>div.on{box-shadow:0 0 0 4px var(--g)}.rg2 canvas{width:100%;display:block;background:rgba(0,0,0,.25)}.rg2 button{font-size:11px;padding:8px 6px;min-height:44px}.rg2 button:disabled{opacity:.6}
+#jgs{position:absolute;left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));min-height:44px;padding:8px 10px;font-size:10px}@media(max-width:700px){#jgs{position:static;align-self:flex-start}}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="hud" hidden>
@@ -78,6 +79,7 @@ body.fin :is(#hud,#pad,#pb){display:none!important}
 <div id="gira" hidden>Gira el teléfono: se juega mejor acostado.</div>
 <button id="pb" class="b" aria-label="Pausa" hidden>II</button>
 <main class="s" id="title">
+ <button id="jgs" class="b" hidden>Más juegos</button>
  <h1>Guerra de Compas</h1>
  <div class="menu">
   <section class="card"><h3>Elige a tu compa</h3><div id="who"></div><div id="wi"></div><canvas id="pv"></canvas></section>
@@ -529,7 +531,8 @@ function seg(id,l,cur,f){const b=$(id);b.textContent='';l.forEach((n,i)=>{const 
 function menu(){const w=$('who');w.textContent='';for(const k of ORDER){const b=document.createElement('button'),i=document.createElement('img');i.src=PIMG[k+'_cabeza'].src;i.alt='';b.style.setProperty('--c',CH[k].c);b.append(i,CH[k].n);b.setAttribute('aria-pressed',k===SV.who);b.onclick=()=>{audio();sfx('ui');SV.who=k;save();menu()};w.append(b)}
  const c=CH[SV.who],W=$('wi');W.textContent='';W.append(Object.assign(document.createElement('b'),{textContent:c.t+'. '}),c.q+' '+(GM.about?.(SV.who)||''));const ks=Object.keys(MODES);seg('sm',ks.map(k=>MODES[k].n),SV.mode,i=>{SV.mode=i;SV.map=0});const ms=mapsOf(ks[SV.mode]);if(SV.map>ms.length)SV.map=0;seg('sp',['Al azar',...ms.map(k=>MAPS[k].n)],SV.map,i=>SV.map=i);seg('sn',NUMS.map(n=>n.t),SV.n,i=>SV.n=i);seg('sd',['Bots fáciles','Normales','Difíciles'],SV.df,i=>SV.df=i);$('lvl').textContent='Nivel '+lvl()+(GM.coins?' · '+SV.coins+' monedas':'')+' · '+SV.xp+' de experiencia'+(()=>{const p=premios(n=>n>lvl()).sort((a,b)=>a[0]-b[0])[0];return p?' · Nivel '+p[0]+': '+p[1]:''})();GM.menu?.()}
 const on=(i,f)=>$(i).addEventListener('click',e=>{audio();sfx('ui');e.currentTarget.blur();f(e)});
-on('play',()=>{C.net=null;C.host=true;C.pid='A';newGame();GM.grab?.()});on('onl',()=>{$('nn').value=SV.name||CH[SV.who].n;over('net',1)});on('nh',()=>code(true));on('nj',()=>code(false));on('vis',()=>{vestidor();over('ropa',1)});on('how',()=>over('howp',1));on('how2',()=>over('howp',1));on('opb',()=>over('opt',1));on('op2',()=>over('opt',1));on('pb',pause);on('res',()=>{show(null);GM.grab?.()});on('quit',leave);on('ex',leave);on('en',()=>{if(C.host){next();GM.grab?.()}});
+on('play',()=>{C.net=null;C.host=true;C.pid='A';newGame();GM.grab?.()});on('onl',()=>{$('nn').value=SV.name||CH[SV.who].n;over('net',1)});on('nh',()=>code(true));on('nj',()=>code(false));if(location.hash==='#cf'){$('jgs').hidden=false;on('jgs',()=>location.href='index.html')} // se llegó desde la portada de Compas Games
+on('vis',()=>{vestidor();over('ropa',1)});on('how',()=>over('howp',1));on('how2',()=>over('howp',1));on('opb',()=>over('opt',1));on('op2',()=>over('opt',1));on('pb',pause);on('res',()=>{show(null);GM.grab?.()});on('quit',leave);on('ex',leave);on('en',()=>{if(C.host){next();GM.grab?.()}});
 document.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click',()=>{sfx('ui');over(b.dataset.x,0);save()}));
 on('cp',async()=>{const u=C.net?.room?location.href:location.href.split('#')[0]+'#'+C.net.code,s=C.net?.room?'Ya abrí la sala de '+NAME+': '+u:'Éntrale a '+NAME+', sala '+C.net.code+': '+u;try{await navigator.clipboard.writeText(s);$('cp').textContent='Copiado'}catch{$('rp').textContent=s}setTimeout(()=>$('cp').textContent='Copiar invitación',1800)});
 document.querySelectorAll('#opt input[type=range]').forEach(r=>{const k=r.id.slice(2),o=r.nextElementSibling,f=()=>o.textContent=r.value;r.value=SV[k];f();r.oninput=()=>{SV[k]=+r.value;f();audio();save()}});
